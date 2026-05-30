@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anant - Gold Accounting Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f0f4f8; color: #333; padding: 20px; }
+        .app-header { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; padding: 15px 25px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .app-header h1 { font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }
+        .app-header .brand { font-size: 14px; background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-weight: bold; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px; }
+        .tab-btn { padding: 10px 20px; background: #e2e8f0; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; color: #475569; transition: 0.3s; }
+        .tab-btn.active { background: #2a5298; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        @media(max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+        .card { background: white; border-radius: 10px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 5px solid #2a5298; height: fit-content; }
+        .card.right-card { border-top-color: #f59e0b; }
+        .card.ledger-card { border-top-color: #10b981; }
+        .card h3 { margin-bottom: 20px; color: #1e293b; font-size: 18px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; outline: none; transition: 0.2s; }
+        .form-group input:focus { border-color: #2a5298; box-shadow: 0 0 0 3px rgba(42,82,152,0.15); }
+        .btn { display: inline-block; width: 100%; padding: 12px; background: #2a5298; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; text-align: center; }
+        .btn:hover { background: #1e3c72; }
+        .btn-orange { background: #f59e0b; }
+        .btn-orange:hover { background: #d97706; }
+        .btn-green { background: #10b981; }
+        .btn-green:hover { background: #059669; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; }
+        .calc-preview { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 12px; border-radius: 6px; margin-top: 15px; font-size: 13px; color: #475569; }
+        .calc-preview div { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .calc-preview div span.val { font-weight: bold; color: #1e293b; }
+        .output-box { background: #f8fafc; border-left: 4px solid #cbd5e1; padding: 15px; margin-top: 20px; border-radius: 0 6px 6px 0; }
+        .output-box.loss { border-left-color: #ef4444; background: #fef2f2; }
+        .output-box.gain { border-left-color: #22c55e; background: #f0fdf4; }
+        .output-title { font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+        .table-container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th { background-color: #f1f5f9; color: #475569; padding: 12px 15px; font-weight: 600; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; color: #334155; }
+        tr:hover { background-color: #f8fafc; }
+        .ledger-box-container { display: flex; justify-content: flex-end; margin-top: 25px; }
+        .summary-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; width: 320px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .summary-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px dashed #e2e8f0; }
+        .summary-row:last-child { border-bottom: none; padding-top: 12px; margin-top: 5px; }
+        .bold { font-weight: bold; }
+        .text-red { color: #dc2626; }
+        .text-green { color: #16a34a; }
+        .bg-blue-light { background-color: #e0f2fe; padding: 2px 6px; border-radius: 4px; }
+        .bg-yellow-light { background-color: #fef9c3; padding: 2px 6px; border-radius: 4px; }
+        .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center; }
+        .modal-overlay.active { display:flex; }
+        .modal-box { background:white; border-radius:12px; padding:30px; width:600px; max-width:95vw; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+        .modal-box h3 { color:#1e3c72; margin-bottom:20px; border-bottom:2px solid #e2e8f0; padding-bottom:10px; }
+        .modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .modal-field label { font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px; }
+        .modal-field input { width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; }
+        .modal-actions { display:flex; gap:10px; margin-top:20px; justify-content:flex-end; }
+        td:first-child { white-space:nowrap; min-width:90px; }
+        th:first-child { min-width:90px; }
+        .alert-toast { position: fixed; bottom: 20px; right: 20px; background: #334155; color: white; padding: 12px 25px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none; z-index: 9999; font-weight: 500; }
+        .save-indicator { position: fixed; top: 15px; right: 15px; background: #10b981; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; z-index: 9998; opacity: 0; transition: opacity 0.3s; }
+        .save-indicator.show { opacity: 1; }
+        .ac-wrapper { position: relative; }
+        .ac-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1.5px solid #2a5298; border-top: none; border-radius: 0 0 8px 8px; box-shadow: 0 8px 20px rgba(42,82,152,0.15); z-index: 9000; max-height: 220px; overflow-y: auto; }
+        .ac-dropdown.open { display: block; }
+        .ac-item { padding: 10px 14px; font-size: 14px; color: #1e293b; cursor: pointer; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+        .ac-item:last-child { border-bottom: none; }
+        .ac-item:hover, .ac-item.active { background: #eff6ff; color: #1d4ed8; }
+        .ac-item .ac-icon { font-size: 13px; opacity: 0.6; }
+        .ac-item .ac-match { font-weight: 700; color: #2a5298; }
+        .ac-empty { padding: 10px 14px; font-size: 13px; color: #94a3b8; font-style: italic; }
+        .ac-input-focused { border-color: #2a5298 !important; border-radius: 6px 6px 0 0 !important; box-shadow: 0 0 0 3px rgba(42,82,152,0.15) !important; }
+        .storage-info { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #166534; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="alert-toast"></div>
+<div id="saveIndicator" class="save-indicator">💾 Saved!</div>
+
+<div class="app-header">
+    <h1>Anant - Gold Accounting Architecture</h1>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <div class="brand">💾 Auto-Save ON</div>
+        <div class="brand">Offline Standard App</div>
+    </div>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('dashboard',this)">📊 Entry Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('master_db',this)">🗄️ Master Database</button>
+    <button class="tab-btn" onclick="switchTab('payment_db',this)">💳 Payment Logs</button>
+    <button class="tab-btn" onclick="switchTab('ledger_tab',this)">📜 Party Ledger Report</button>
+</div>
+
+<!-- TAB 1: ENTRY DASHBOARD -->
+<div id="dashboard" class="tab-content active">
+    <div class="grid-2">
+        <div class="card">
+            <h3>📥 Inward Entry (Left Side Inward)</h3>
+            <div class="form-group">
+                <label>तारीख (Date):</label>
+                <input type="date" id="c1_date">
+            </div>
+            <div class="form-group">
+                <label>पार्टी का नाम (Party Name):</label>
+                <div class="ac-wrapper" id="ac_wrapper_c2">
+                    <input type="text" id="c2_name" placeholder="Type party name..." autocomplete="off">
+                    <div class="ac-dropdown" id="ac_drop_c2"></div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>पार्टी का वज़न (Party Weight - Grams):</label>
+                <input type="number" step="0.001" id="c3_weight" placeholder="0.000" oninput="liveInwardCalc()">
+            </div>
+            <div class="form-group">
+                <label>पार्टी टच % (Party Touch):</label>
+                <input type="number" step="0.01" id="c4_ptouch" placeholder="0.00" oninput="liveInwardCalc()">
+            </div>
+            <div class="form-group">
+                <label>हमारा टच % (Our Touch):</label>
+                <input type="number" step="0.01" id="c5_otouch" placeholder="0.00" oninput="liveInwardCalc()">
+            </div>
+            <div class="form-group">
+                <label>लेबर रेट (Labour Rate per 1000g Fine) [Default = 3]:</label>
+                <input type="number" step="0.1" id="c6_lrate" value="3" oninput="liveInwardCalc()">
+            </div>
+            <div class="form-group">
+                <label>एक्चुअल चुकाते फाइन (Actual Chukate):</label>
+                <input type="number" step="0.001" id="c7_achukate" placeholder="0.000">
+            </div>
+            <div class="calc-preview">
+                <div><span>Party Fine Formula [(Wt * P.Touch)/100]:</span> <span class="val" id="lbl_pfine">0.000</span></div>
+                <div><span>Our Estimated Fine [(Wt * Our.Touch)/100]:</span> <span class="val" id="lbl_ofine">0.000</span></div>
+                <div><span>Labour Charges [Our Fine * (Rate/1000)]:</span> <span class="val" id="lbl_lcharge">0.000</span></div>
+                <div><span>Net Payable Fine [Our Fine - Labour]:</span> <span class="val" id="lbl_netfine">0.000</span></div>
+            </div>
+            <br>
+            <button class="btn" onclick="savePartyInwardEntry()">💾 Save Inward Entry</button>
+        </div>
+
+        <div>
+            <div class="card right-card" style="margin-bottom: 25px;">
+                <h3>⚖️ Calculate Batch Loss (Right Side)</h3>
+                <div class="form-group">
+                    <label>टारगेट तारीख (Target Date to Process Batch):</label>
+                    <input type="date" id="g1_date">
+                </div>
+                <div class="form-group">
+                    <label>एक्चुअल प्योर फाइन आउट (Actual Pure Fine Out Wt):</label>
+                    <input type="number" step="0.001" id="g2_fineout" placeholder="0.000">
+                </div>
+                <button class="btn btn-orange" onclick="calculateBatchLoss()">🔍 Calculate Batch Loss</button>
+                <div id="batch_result_box" class="output-box" style="display:none;">
+                    <div class="output-title" id="batch_status_title">Result Summary</div>
+                    <div style="font-size:14px; margin-bottom:4px;">Total Cumulative Party Fine: <span id="out_total_pfine" class="bold">0.000</span></div>
+                    <div style="font-size:14px;">Net Loss/Gain (Out - Party): <span id="out_net_lossgain" class="bold">0.000</span></div>
+                </div>
+            </div>
+
+            <div class="card right-card">
+                <h3>💳 Quick Payment Entry (Dena &amp; Remain)</h3>
+                <div class="form-group">
+                    <label>भुगतान तारीख (Payment Date):</label>
+                    <input type="date" id="g10_date">
+                </div>
+                <div class="form-group">
+                    <label>पार्टी का नाम (Party Name):</label>
+                    <div class="ac-wrapper" id="ac_wrapper_g11">
+                        <input type="text" id="g11_pname" placeholder="Type party name..." autocomplete="off">
+                        <div class="ac-dropdown" id="ac_drop_g11"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>टोटल देना वजन (Total Dena - Fine weight to clear):</label>
+                    <input type="number" step="0.001" id="g12_tdena" placeholder="0.000" oninput="livePaymentCalc()">
+                </div>
+                <div class="form-group">
+                    <label>फाइन दिया / चुकाते वजन (Fine Given / Chukate):</label>
+                    <input type="number" step="0.001" id="g13_fgiven" placeholder="0.000" oninput="livePaymentCalc()">
+                </div>
+                <div class="form-group">
+                    <label>रिमार्क्स (Remarks):</label>
+                    <textarea id="g14_remarks" rows="2" placeholder="Add txn descriptions..."></textarea>
+                </div>
+                <div class="calc-preview">
+                    <div><span>Remaining Balance (Total Dena - Fine Given):</span> <span class="val bold" id="lbl_remain_preview" style="color:#000;">0.000</span></div>
+                </div>
+                <br>
+                <button class="btn btn-orange" onclick="savePaymentEntry()">💸 Save Payment Transaction</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TAB 2: MASTER DATABASE -->
+<div id="master_db" class="tab-content">
+    <div class="table-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="color: #1e3c72; margin-bottom:0;">🗄️ Inward Master Log</h3>
+            <div style="display:flex;gap:8px;">
+                <button onclick="exportTableExcel('tbl_master','Master_Database')" style="background:#217346;color:white;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">📥 Export Excel</button>
+                <button onclick="confirmClearMaster()" style="background:#dc2626;color:white;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">🗑️ Clear All</button>
+            </div>
+        </div>
+        <div class="storage-info">
+            <span>💾 Data automatically saves in browser. Bandh karke dobara kholo — data rahega!</span>
+            <span id="master_count_info" style="font-weight:bold;"></span>
+        </div>
+        <div style="margin-bottom:12px;">
+            <input type="text" id="master_search" placeholder="🔍 Search in Master Database (name, date, status...)" oninput="masterCurrentPage=1; applyMasterFilter();" style="width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;outline:none;">
+        </div>
+        <table id="tbl_master">
+            <thead>
+                <tr>
+                    <th>Date</th><th>Party Name</th><th>Weight (g)</th><th>Party Touch %</th><th>Party Fine</th>
+                    <th>Our Touch %</th><th>Our Est Fine</th><th>Labour Charges</th><th>Net Payable Fine</th>
+                    <th>Actual Chukate</th><th>Actual Fine Out</th><th>Net Loss/Gain</th><th>Status Box</th>
+                    <th style="min-width:100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="master_tbody"></tbody>
+        </table>
+        <div id="master_pagination" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;"></div>
+    </div>
+</div>
+
+<!-- TAB 3: PAYMENT LOG DATABASE -->
+<div id="payment_db" class="tab-content">
+    <div class="table-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="color: #d97706; margin-bottom:0;">💳 Ledger Payment Transactions Log</h3>
+            <div style="display:flex;gap:8px;">
+                <button onclick="exportTableExcel('tbl_payment','Payment_Logs')" style="background:#217346;color:white;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">📥 Export Excel</button>
+                <button onclick="confirmClearPayment()" style="background:#dc2626;color:white;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;">🗑️ Clear All</button>
+            </div>
+        </div>
+        <div class="storage-info">
+            <span>💾 Data automatically saves in browser. Bandh karke dobara kholo — data rahega!</span>
+            <span id="payment_count_info" style="font-weight:bold;"></span>
+        </div>
+        <div style="margin-bottom:12px;">
+            <input type="text" id="payment_search" placeholder="🔍 Search in Payment Logs (name, date, remarks...)" oninput="paymentCurrentPage=1; applyPaymentFilter();" style="width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;outline:none;">
+        </div>
+        <table id="tbl_payment">
+            <thead>
+                <tr><th>Date</th><th>Party Name</th><th>Total Dena (g)</th><th>Fine Given (Chukate)</th><th>Remaining (Remain)</th><th>Remarks Log</th><th style="min-width:100px;">Actions</th></tr>
+            </thead>
+            <tbody id="payment_tbody"></tbody>
+        </table>
+        <div id="payment_pagination" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;"></div>
+    </div>
+</div>
+
+<!-- TAB 4: PARTY LEDGER -->
+<div id="ledger_tab" class="tab-content">
+    <div class="card ledger-card" style="max-width:100%;">
+        <h3>📜 Dynamic Party Ledger Engine Builder</h3>
+        <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px;background:#f8fafc;padding:15px;border-radius:8px;">
+            <div style="flex:1;min-width:200px;">
+                <label style="font-size:12px;font-weight:bold;color:#475569;">Select / Type Party Name (B2):</label>
+                <div class="ac-wrapper" id="ac_wrapper_ledger" style="margin-top:4px;">
+                    <input type="text" id="ledger_party_input" placeholder="Type party name..." autocomplete="off" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;outline:none;">
+                    <div class="ac-dropdown" id="ac_drop_ledger"></div>
+                </div>
+            </div>
+            <div style="flex:1;min-width:150px;">
+                <label style="font-size:12px;font-weight:bold;color:#475569;">From Date (B3):</label>
+                <input type="date" id="ledger_from_date" style="margin-top:4px;width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+            </div>
+            <div style="flex:1;min-width:150px;">
+                <label style="font-size:12px;font-weight:bold;color:#475569;">To Date (B4):</label>
+                <input type="date" id="ledger_to_date" style="margin-top:4px;width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:8px;">
+                <button class="btn btn-green" onclick="generatePartyLedger()" style="padding:10px 25px;width:auto;">⚙️ Generate Live Ledger Report</button>
+                <button id="btn_export_ledger" onclick="exportTableExcel('tbl_ledger_report','Party_Ledger_Report')" style="background:#217346;color:white;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;font-weight:bold;font-size:13px;display:none;">📥 Export Excel</button>
+            </div>
+        </div>
+
+        <div id="ledger_top_kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:25px;">
+            <div style="background:#f1f5f9;padding:12px;border-radius:6px;border-left:3px solid #2a5298;"><div style="font-size:11px;color:#64748b;font-weight:bold;">TOTAL WEIGHT (F2)</div><div id="kpi_tweight" style="font-size:16px;font-weight:bold;color:#1e293b;">0.000 g</div></div>
+            <div style="background:#f1f5f9;padding:12px;border-radius:6px;border-left:3px solid #2a5298;"><div style="font-size:11px;color:#64748b;font-weight:bold;">TOTAL PARTY FINE (F3)</div><div id="kpi_pfine" style="font-size:16px;font-weight:bold;color:#1e293b;">0.000 g</div></div>
+            <div style="background:#f1f5f9;padding:12px;border-radius:6px;border-left:3px solid #f59e0b;"><div style="font-size:11px;color:#64748b;font-weight:bold;">TOTAL LABOUR FINE (H2)</div><div id="kpi_tlabour" style="font-size:16px;font-weight:bold;color:#1e293b;">0.000 g</div></div>
+            <div style="background:#f1f5f9;padding:12px;border-radius:6px;border-left:3px solid #f59e0b;"><div style="font-size:11px;color:#64748b;font-weight:bold;">TOTAL NET FINE (H3)</div><div id="kpi_tnetfine" style="font-size:16px;font-weight:bold;color:#1e293b;">0.000 g</div></div>
+            <div style="background:#f1f5f9;padding:12px;border-radius:6px;border-left:3px solid #10b981;"><div style="font-size:11px;color:#64748b;font-weight:bold;">STANDARD TOUCH BASE (L2)</div><div id="kpi_stdtouch" style="font-size:16px;font-weight:bold;color:#1e293b;">98.00 %</div></div>
+            <div style="background:#f1f5f9;padding:12px;border-radius:6px;border-left:3px solid #10b981;"><div style="font-size:11px;color:#64748b;font-weight:bold;">CALCULATED CHUKATE (L3)</div><div id="kpi_calchukate" style="font-size:16px;font-weight:bold;color:#1e293b;">0.000 g</div></div>
+        </div>
+
+        <div class="table-container" style="box-shadow:none;border:1px solid #e2e8f0;padding:0;">
+            <table id="tbl_ledger_report">
+                <thead style="background:#f8fafc;">
+                    <tr id="ledger_hdr_row"><th colspan="8" style="background:#e0f2fe;color:#0369a1;font-weight:bold;">--- INWARD ENTRIES (PART 1) ---</th></tr>
+                    <tr style="background:#f1f5f9;" id="ledger_sub_hdrs">
+                        <th>Date</th><th>Weight / Entry Description</th><th>Party Touch</th><th>Party Fine</th><th>Our Touch</th><th>Our Est Fine</th><th>Labour (Fine)</th><th>Net Payable Fine</th>
+                    </tr>
+                </thead>
+                <tbody id="ledger_tbody">
+                    <tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:30px;">पार्टी का नाम और तिथि रेंज चुनकर ऊपर जनरेट बटन दबाएं।</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="ledger-box-container">
+            <div class="summary-box" id="ledger_summary_box" style="display:none;">
+                <div class="summary-row bold" style="color:#0369a1;font-size:12px;">📊 METRICS LEDGER BOX MATRIX</div>
+                <div class="summary-row" style="align-items:center;">
+                    <span>BADALO RATE (<input type="number" id="badalo_rate_input" value="15" step="0.1" min="0" oninput="recalcBadalo()" style="width:52px;padding:2px 5px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-weight:bold;color:#0369a1;text-align:center;"> g):</span>
+                    <span id="lbl_box_badalo" class="bold text-red">0.000</span>
+                </div>
+                <div class="summary-row"><span>NET FINE MASS:</span><span id="lbl_box_fine" class="bold">0.000</span></div>
+                <div class="summary-row" style="background:#f1f5f9;font-weight:bold;"><span>TOTAL DENA VAL:</span><span id="lbl_box_totaldena">0.000</span></div>
+                <div class="summary-row" style="background:#fef9c3;font-weight:bold;"><span>TOTAL DIYA LOGS:</span><span id="lbl_box_totaldiya">0.000</span></div>
+                <div class="summary-row" style="border-top:2px solid #334155;padding-top:10px;"><span class="bold" id="lbl_box_remain_title">CURRENT REMAIN:</span><span id="lbl_box_remain_val" class="bold" style="font-size:16px;">0.000</span></div>
+                <div class="summary-row bold" style="justify-content:center;padding-top:5px;" id="lbl_box_status_badge">STATUS CLEAR</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Master Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <h3>✏️ Edit Master Entry</h3>
+        <input type="hidden" id="edit_row_idx">
+        <div class="modal-grid">
+            <div class="modal-field"><label>Date (DD-MM-YYYY)</label><input type="text" id="edit_date" placeholder="06-05-2026"></div>
+            <div class="modal-field"><label>Party Name</label><input type="text" id="edit_name"></div>
+            <div class="modal-field"><label>Weight (g)</label><input type="number" step="0.001" id="edit_weight" oninput="editLiveCalc()"></div>
+            <div class="modal-field"><label>Party Touch %</label><input type="number" step="0.01" id="edit_ptouch" oninput="editLiveCalc()"></div>
+            <div class="modal-field"><label>Our Touch %</label><input type="number" step="0.01" id="edit_otouch" oninput="editLiveCalc()"></div>
+            <div class="modal-field"><label>Labour Rate (per 1000g)</label><input type="number" step="0.1" id="edit_lrate" value="3" oninput="editLiveCalc()"></div>
+            <div class="modal-field"><label>Actual Chukate</label><input type="number" step="0.001" id="edit_achukate"></div>
+            <div class="modal-field"><label>Actual Fine Out</label><input type="number" step="0.001" id="edit_afineout"></div>
+        </div>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:12px;margin-top:15px;font-size:13px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Party Fine:</span><strong id="edit_lbl_pfine">0.000</strong></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Our Est Fine:</span><strong id="edit_lbl_ofine">0.000</strong></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Labour Charges:</span><strong id="edit_lbl_lcharge">0.000</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Net Payable Fine:</span><strong id="edit_lbl_netfine">0.000</strong></div>
+        </div>
+        <div class="modal-actions">
+            <button onclick="closeEditModal()" style="background:#64748b;color:white;border:none;padding:10px 22px;border-radius:6px;cursor:pointer;font-weight:bold;">✖ Cancel</button>
+            <button onclick="saveEditedRow()" style="background:#2a5298;color:white;border:none;padding:10px 22px;border-radius:6px;cursor:pointer;font-weight:bold;">💾 Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Payment Modal -->
+<div class="modal-overlay" id="paymentEditModal">
+    <div class="modal-box">
+        <h3>✏️ Edit Payment Entry</h3>
+        <input type="hidden" id="pedit_row_idx">
+        <div class="modal-grid">
+            <div class="modal-field"><label>Date (DD-MM-YYYY)</label><input type="text" id="pedit_date" placeholder="06-05-2026"></div>
+            <div class="modal-field"><label>Party Name</label><input type="text" id="pedit_name"></div>
+            <div class="modal-field"><label>Total Dena (g)</label><input type="number" step="0.001" id="pedit_tdena" oninput="peditLiveCalc()"></div>
+            <div class="modal-field"><label>Fine Given / Chukate (g)</label><input type="number" step="0.001" id="pedit_fgiven" oninput="peditLiveCalc()"></div>
+            <div class="modal-field" style="grid-column:1/-1;"><label>Remarks</label><input type="text" id="pedit_remarks" placeholder="Optional remarks..."></div>
+        </div>
+        <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:10px 14px;margin-top:12px;font-size:13px;display:flex;justify-content:space-between;">
+            <span>Remaining Balance:</span><strong id="pedit_remain_preview" style="color:#c2410c;">0.000</strong>
+        </div>
+        <div class="modal-actions">
+            <button onclick="closePaymentEditModal()" style="background:#64748b;color:white;border:none;padding:10px 22px;border-radius:6px;cursor:pointer;font-weight:bold;">✖ Cancel</button>
+            <button onclick="saveEditedPaymentRow()" style="background:#d97706;color:white;border:none;padding:10px 22px;border-radius:6px;cursor:pointer;font-weight:bold;">💾 Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// SEED DATA (used only if localStorage is empty / first time)
+// ══════════════════════════════════════════════════════════════
+const SEED_MASTER = [
+  {date:"06-05-2026",name:"T B",weight:"5963.000",ptouch:"67.84",pfine:"4045.299",otouch:"67.84",ofine:"4045.299",labour:"20.226",netfine:"4025.073",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"T B",weight:"5018.000",ptouch:"60.02",pfine:"3011.804",otouch:"60.02",ofine:"3011.804",labour:"15.059",netfine:"2996.745",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"T B",weight:"4207.000",ptouch:"53.09",pfine:"2233.496",otouch:"53.09",ofine:"2233.496",labour:"11.167",netfine:"2222.329",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"T B",weight:"4280.000",ptouch:"54.95",pfine:"2351.860",otouch:"54.95",ofine:"2351.860",labour:"11.759",netfine:"2340.101",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"T B",weight:"5280.000",ptouch:"55.07",pfine:"2907.696",otouch:"55.07",ofine:"2907.696",labour:"14.538",netfine:"2893.158",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"T B",weight:"5400.000",ptouch:"53.34",pfine:"2880.360",otouch:"53.34",ofine:"2880.360",labour:"14.402",netfine:"2865.958",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"T B",weight:"4826.000",ptouch:"56.44",pfine:"2723.794",otouch:"56.44",ofine:"2723.794",labour:"13.619",netfine:"2710.175",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"3364.000",ptouch:"51.81",pfine:"1742.888",otouch:"51.81",ofine:"1742.888",labour:"8.714",netfine:"1734.174",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"791.000",ptouch:"56.66",pfine:"448.181",otouch:"56.66",ofine:"448.181",labour:"2.241",netfine:"445.940",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"412.000",ptouch:"61.14",pfine:"251.897",otouch:"61.14",ofine:"251.897",labour:"1.259",netfine:"250.637",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"514.000",ptouch:"51.14",pfine:"262.860",otouch:"51.14",ofine:"262.860",labour:"1.314",netfine:"261.545",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"186.000",ptouch:"58.74",pfine:"109.256",otouch:"58.74",ofine:"109.256",labour:"0.546",netfine:"108.710",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"1002.000",ptouch:"71.36",pfine:"715.027",otouch:"71.36",ofine:"715.027",labour:"3.575",netfine:"711.452",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"1411.000",ptouch:"55.70",pfine:"785.927",otouch:"55.70",ofine:"785.927",labour:"3.930",netfine:"781.997",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"510.000",ptouch:"65.01",pfine:"331.551",otouch:"65.01",ofine:"331.551",labour:"1.658",netfine:"329.893",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"06-05-2026",name:"Y B C",weight:"779.000",ptouch:"66.18",pfine:"515.542",otouch:"66.18",ofine:"515.542",labour:"2.578",netfine:"512.964",achukate:"-",afineout:"25001.000",netlossgain:"-316.439",status:"LOSS (Ghaat)"},
+  {date:"09-05-2026",name:"A K",weight:"4731.000",ptouch:"59.98",pfine:"2837.654",otouch:"59.98",ofine:"2837.654",labour:"14.188",netfine:"2823.466",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"09-05-2026",name:"A K",weight:"4766.000",ptouch:"56.63",pfine:"2698.986",otouch:"56.63",ofine:"2698.986",labour:"13.495",netfine:"2685.491",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"09-05-2026",name:"A K",weight:"1019.000",ptouch:"93.02",pfine:"947.874",otouch:"93.02",ofine:"947.874",labour:"4.739",netfine:"943.134",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"09-05-2026",name:"RAJU KAKA",weight:"2648.000",ptouch:"51.55",pfine:"1365.044",otouch:"51.55",ofine:"1365.044",labour:"6.825",netfine:"1358.219",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"09-05-2026",name:"RAJU KAKA",weight:"26401.000",ptouch:"64.01",pfine:"16899.280",otouch:"64.01",ofine:"16899.280",labour:"84.496",netfine:"16814.784",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"09-05-2026",name:"R K",weight:"8058.000",ptouch:"60.12",pfine:"4844.470",otouch:"60.12",ofine:"4844.470",labour:"24.222",netfine:"4820.247",achukate:"-",afineout:"29442.000",netlossgain:"-151.307",status:"LOSS (Ghaat)"},
+  {date:"14-05-2026",name:"DARSHIT",weight:"647.000",ptouch:"96.10",pfine:"621.767",otouch:"97.02",ofine:"627.719",labour:"3.139",netfine:"624.581",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"DARSHIT",weight:"487.000",ptouch:"52.34",pfine:"254.896",otouch:"53.42",ofine:"260.155",labour:"1.301",netfine:"258.855",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"DARSHIT",weight:"7450.000",ptouch:"73.62",pfine:"5484.690",otouch:"74.35",ofine:"5539.075",labour:"27.695",netfine:"5511.380",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"DARSHIT",weight:"1447.000",ptouch:"94.72",pfine:"1370.598",otouch:"94.85",ofine:"1372.479",labour:"6.862",netfine:"1365.617",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"DARSHIT",weight:"9287.000",ptouch:"81.90",pfine:"7606.053",otouch:"82.13",ofine:"7627.413",labour:"38.137",netfine:"7589.276",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"DARSHIT",weight:"3408.000",ptouch:"68.50",pfine:"2334.480",otouch:"68.50",ofine:"2334.480",labour:"11.672",netfine:"2322.808",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"4554.000",ptouch:"47.37",pfine:"2157.230",otouch:"48.01",ofine:"2186.375",labour:"10.932",netfine:"2175.444",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"578.000",ptouch:"40.70",pfine:"235.246",otouch:"41.15",ofine:"237.847",labour:"1.189",netfine:"236.658",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"1566.000",ptouch:"49.73",pfine:"778.772",otouch:"50.81",ofine:"795.685",labour:"3.978",netfine:"791.706",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"781.000",ptouch:"48.10",pfine:"375.661",otouch:"47.85",ofine:"373.708",labour:"1.869",netfine:"371.840",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"2198.000",ptouch:"53.50",pfine:"1175.930",otouch:"53.70",ofine:"1180.326",labour:"5.902",netfine:"1174.424",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"527.000",ptouch:"48.20",pfine:"254.014",otouch:"47.88",ofine:"252.328",labour:"1.262",netfine:"251.066",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"1072.000",ptouch:"46.80",pfine:"501.696",otouch:"46.15",ofine:"494.728",labour:"2.474",netfine:"492.254",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"372.000",ptouch:"43.80",pfine:"162.936",otouch:"44.58",ofine:"165.838",labour:"0.829",netfine:"165.008",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"1070.000",ptouch:"48.10",pfine:"514.670",otouch:"48.10",ofine:"514.670",labour:"2.573",netfine:"512.097",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"Y B C",weight:"1365.000",ptouch:"50.81",pfine:"693.557",otouch:"49.10",ofine:"670.215",labour:"3.351",netfine:"666.864",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"14-05-2026",name:"R K",weight:"10212.000",ptouch:"50.81",pfine:"5188.717",otouch:"49.10",ofine:"5014.092",labour:"25.070",netfine:"4989.022",achukate:"-",afineout:"29120.000",netlossgain:"-590.912",status:"LOSS (Ghaat)"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"2788.000",ptouch:"67.91",pfine:"1893.331",otouch:"67.14",ofine:"1871.863",labour:"5.616",netfine:"1866.248",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"637.000",ptouch:"60.89",pfine:"387.869",otouch:"59.91",ofine:"381.627",labour:"1.527",netfine:"380.100",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"1675.000",ptouch:"64.78",pfine:"1085.065",otouch:"64.29",ofine:"1076.858",labour:"3.231",netfine:"1073.627",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"3494.000",ptouch:"67.93",pfine:"2373.474",otouch:"67.91",ofine:"2372.775",labour:"7.118",netfine:"2365.657",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"4590.000",ptouch:"74.50",pfine:"3419.550",otouch:"74.20",ofine:"3405.780",labour:"10.217",netfine:"3395.563",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"3186.000",ptouch:"67.26",pfine:"2142.904",otouch:"67.05",ofine:"2136.213",labour:"6.409",netfine:"2129.804",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"1255.000",ptouch:"85.90",pfine:"1078.045",otouch:"85.22",ofine:"1069.511",labour:"3.209",netfine:"1066.302",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"1080.000",ptouch:"55.78",pfine:"602.424",otouch:"55.27",ofine:"596.916",labour:"1.791",netfine:"595.125",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"593.000",ptouch:"80.25",pfine:"475.882",otouch:"80.04",ofine:"474.637",labour:"1.424",netfine:"473.213",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"340.000",ptouch:"86.98",pfine:"295.732",otouch:"86.74",ofine:"294.916",labour:"0.885",netfine:"294.031",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"3730.000",ptouch:"69.35",pfine:"2586.755",otouch:"68.61",ofine:"2559.153",labour:"7.677",netfine:"2551.476",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"957.000",ptouch:"96.25",pfine:"921.112",otouch:"96.03",ofine:"919.007",labour:"2.757",netfine:"916.250",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"363.000",ptouch:"70.35",pfine:"255.370",otouch:"68.61",ofine:"249.054",labour:"0.747",netfine:"248.307",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"589.000",ptouch:"59.75",pfine:"351.928",otouch:"59.11",ofine:"348.158",labour:"1.044",netfine:"347.113",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SHREEJI",weight:"504.000",ptouch:"87.74",pfine:"442.210",otouch:"88.01",ofine:"443.570",labour:"1.331",netfine:"442.240",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SAMOR",weight:"4893.000",ptouch:"53.67",pfine:"2626.073",otouch:"54.31",ofine:"2657.388",labour:"13.287",netfine:"2644.101",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SAMOR",weight:"4966.000",ptouch:"60.52",pfine:"3005.423",otouch:"60.99",ofine:"3028.763",labour:"15.144",netfine:"3013.620",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SAMOR",weight:"4955.000",ptouch:"61.01",pfine:"3023.045",otouch:"61.57",ofine:"3050.793",labour:"15.254",netfine:"3035.540",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SAMOR",weight:"4951.000",ptouch:"65.81",pfine:"3258.253",otouch:"66.18",ofine:"3276.572",labour:"16.383",netfine:"3260.189",achukate:"-",afineout:"-",netlossgain:"-",status:"-"},
+  {date:"19-05-2026",name:"SAMOR",weight:"4835.000",ptouch:"67.43",pfine:"3260.241",otouch:"67.18",ofine:"3248.153",labour:"16.241",netfine:"3231.912",achukate:"-",afineout:"33572.000",netlossgain:"87.313",status:"GAIN (Fayda)"}
+];
+
+const SEED_PAYMENT = [
+  {date:"06-05-2026",name:"T B",tdena:"20433.000",fgiven:"20262.000",remain:"171.000",remarks:""},
+  {date:"06-05-2026",name:"Y B C",tdena:"5139.000",fgiven:"5144.000",remain:"-5.000",remarks:""},
+  {date:"09-05-2026",name:"R K",tdena:"4902.000",fgiven:"4913.000",remain:"-11.000",remarks:""},
+  {date:"09-05-2026",name:"A K",tdena:"6589.000",fgiven:"6531.000",remain:"58.000",remarks:""},
+  {date:"09-05-2026",name:"RAJU KAKA",tdena:"18136.000",fgiven:"18078.000",remain:"58.000",remarks:""},
+  {date:"14-05-2026",name:"DARSHIT",tdena:"17583.000",fgiven:"15942.000",remain:"1641.000",remarks:""},
+  {date:"14-05-2026",name:"DARSHIT",tdena:"1699.000",fgiven:"1697.000",remain:"2.000",remarks:"2 GM*270 CASH PAID"},
+  {date:"14-05-2026",name:"R K",tdena:"5197.000",fgiven:"5192.000",remain:"5.000",remarks:""},
+  {date:"14-05-2026",name:"Y B C",tdena:"6893.000",fgiven:"6674.000",remain:"219.000",remarks:""},
+  {date:"19-05-2026",name:"SAMOR",tdena:"15400.000",fgiven:"15307.000",remain:"93.000",remarks:""},
+  {date:"19-05-2026",name:"SHREEJI",tdena:"18623.000",fgiven:"18622.000",remain:"1.000",remarks:""}
+];
+
+// ══════════════════════════════════════════════════════════════
+// LOCAL STORAGE ENGINE
+// ══════════════════════════════════════════════════════════════
+const LS_MASTER  = 'anant_gold_master_v1';
+const LS_PAYMENT = 'anant_gold_payment_v1';
+
+function loadMasterData() {
+    try {
+        const raw = localStorage.getItem(LS_MASTER);
+        if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return null;
+}
+
+function saveMasterData(arr) {
+    try {
+        localStorage.setItem(LS_MASTER, JSON.stringify(arr));
+        flashSaved();
+    } catch(e) {
+        showToast("⚠️ Storage full! Data save nahi hua.");
+    }
+}
+
+function loadPaymentData() {
+    try {
+        const raw = localStorage.getItem(LS_PAYMENT);
+        if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return null;
+}
+
+function savePaymentData(arr) {
+    try {
+        localStorage.setItem(LS_PAYMENT, JSON.stringify(arr));
+        flashSaved();
+    } catch(e) {
+        showToast("⚠️ Storage full! Data save nahi hua.");
+    }
+}
+
+// In-memory arrays (source of truth)
+let masterData  = [];
+let paymentData = [];
+
+// ── READ ALL MASTER ROWS FROM TABLE → ARRAY ───────────────────
+function getMasterArrayFromTable() {
+    const rows = document.querySelectorAll('#master_tbody tr[data-idx]');
+    const arr = [];
+    // We rebuild from masterData since rows may be paginated/filtered
+    return masterData; // already in sync
+}
+
+// ── RENDER MASTER TABLE ───────────────────────────────────────
+function renderMasterRow(r, idx) {
+    const isLoss = r.status && r.status.includes('LOSS');
+    const isGain = r.status && r.status.includes('GAIN');
+    const statusClass = isLoss ? 'bold text-red' : (isGain ? 'bold text-green' : '');
+    const nlgClass = r.netlossgain && r.netlossgain !== '-' ?
+        (parseFloat(r.netlossgain) < 0 ? 'bold text-red' : 'bold text-green') : '';
+    return `<tr data-idx="${idx}">
+      <td>${r.date}</td>
+      <td>${r.name}</td>
+      <td>${r.weight}</td>
+      <td>${r.ptouch}</td>
+      <td class="bold">${r.pfine}</td>
+      <td>${r.otouch}</td>
+      <td>${r.ofine}</td>
+      <td>${r.labour}</td>
+      <td class="bold">${r.netfine}</td>
+      <td>${r.achukate||'-'}</td>
+      <td>${r.afineout||'-'}</td>
+      <td class="${nlgClass}">${r.netlossgain||'-'}</td>
+      <td class="${statusClass}">${r.status||'-'}</td>
+      <td style="white-space:nowrap;">
+        <button onclick="editMasterRow(${idx})" style="background:#f59e0b;color:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px;margin-right:4px;">✏️ Edit</button>
+        <button onclick="deleteMasterRow(${idx})" style="background:#ef4444;color:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px;">🗑️ Del</button>
+      </td>
+    </tr>`;
+}
+
+function renderPaymentRow(r, idx) {
+    const rm = parseFloat(r.remain) || 0;
+    const cc = rm > 0 ? 'bold text-red' : (rm < 0 ? 'bold text-green' : 'bold');
+    return `<tr data-idx="${idx}">
+      <td>${r.date}</td>
+      <td>${r.name}</td>
+      <td>${r.tdena}</td>
+      <td>${r.fgiven}</td>
+      <td class="${cc}">${r.remain}</td>
+      <td>${r.remarks||''}</td>
+      <td style="white-space:nowrap;">
+        <button onclick="editPaymentRow(${idx})" style="background:#f59e0b;color:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px;margin-right:4px;">✏️ Edit</button>
+        <button onclick="deletePaymentRow(${idx})" style="background:#ef4444;color:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px;">🗑️ Del</button>
+      </td>
+    </tr>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// DATE HELPERS
+// ══════════════════════════════════════════════════════════════
+function isoToDisplay(iso) {
+    if (!iso) return '';
+    const [y,m,d] = iso.split('-');
+    return `${d}-${m}-${y}`;
+}
+function displayToISO(disp) {
+    if (!disp || disp==='-') return '';
+    const p = disp.split('-');
+    if (p.length!==3) return disp;
+    if (p[0].length===4) return disp;
+    return `${p[2]}-${p[1]}-${p[0]}`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// AUTOCOMPLETE ENGINE
+// ══════════════════════════════════════════════════════════════
+function getPartyNames() {
+    const names = new Set();
+    masterData.forEach(r => { if(r.name) names.add(r.name.toUpperCase()); });
+    return Array.from(names).sort();
+}
+
+function highlightMatch(text, query) {
+    if (!query) return text;
+    const idx = text.toUpperCase().indexOf(query.toUpperCase());
+    if (idx === -1) return text;
+    return text.substring(0, idx)
+        + `<span class="ac-match">${text.substring(idx, idx + query.length)}</span>`
+        + text.substring(idx + query.length);
+}
+
+function setupAutocomplete(inputId, dropId) {
+    const inp = document.getElementById(inputId);
+    const drop = document.getElementById(dropId);
+    if (!inp || !drop) return;
+    let activeIdx = -1;
+
+    function renderDropdown(query) {
+        const all = getPartyNames();
+        const q = query.trim().toUpperCase();
+        const filtered = q === '' ? all : all.filter(n => n.includes(q));
+        drop.innerHTML = '';
+        activeIdx = -1;
+        if (filtered.length === 0) {
+            drop.innerHTML = `<div class="ac-empty">🔍 No matching party found</div>`;
+            drop.classList.add('open');
+            inp.classList.add('ac-input-focused');
+            return;
+        }
+        filtered.forEach((name) => {
+            const item = document.createElement('div');
+            item.className = 'ac-item';
+            item.innerHTML = `<span class="ac-icon">👤</span><span>${highlightMatch(name, q)}</span>`;
+            item.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                inp.value = name;
+                closeDropdown();
+                inp.focus();
+            });
+            drop.appendChild(item);
+        });
+        drop.classList.add('open');
+        inp.classList.add('ac-input-focused');
+    }
+    function closeDropdown() {
+        drop.classList.remove('open');
+        inp.classList.remove('ac-input-focused');
+        activeIdx = -1;
+    }
+    function updateActive(items) {
+        items.forEach((el, i) => {
+            el.classList.toggle('active', i === activeIdx);
+            if (i === activeIdx) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+    inp.addEventListener('input', () => renderDropdown(inp.value));
+    inp.addEventListener('focus', () => renderDropdown(inp.value));
+    inp.addEventListener('blur', () => { setTimeout(closeDropdown, 150); });
+    inp.addEventListener('keydown', (e) => {
+        const items = drop.querySelectorAll('.ac-item');
+        if (!drop.classList.contains('open') || items.length === 0) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(activeIdx + 1, items.length - 1); updateActive(items); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(activeIdx - 1, 0); updateActive(items); }
+        else if (e.key === 'Enter') { if (activeIdx >= 0 && items[activeIdx]) { e.preventDefault(); inp.value = items[activeIdx].innerText.replace('👤','').trim(); closeDropdown(); } }
+        else if (e.key === 'Escape') { closeDropdown(); }
+        else if (e.key === 'Tab') { if (activeIdx >= 0 && items[activeIdx]) inp.value = items[activeIdx].innerText.replace('👤','').trim(); closeDropdown(); }
+    });
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+window.onload = function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('c1_date').value = today;
+    document.getElementById('g1_date').value = today;
+    document.getElementById('g10_date').value = today;
+    document.getElementById('ledger_from_date').value = today.substring(0,8) + '01';
+    document.getElementById('ledger_to_date').value = today;
+
+    // Load or seed master data
+    const savedMaster = loadMasterData();
+    masterData = savedMaster !== null ? savedMaster : JSON.parse(JSON.stringify(SEED_MASTER));
+    if (savedMaster === null) saveMasterData(masterData); // save seed on first load
+
+    // Load or seed payment data
+    const savedPayment = loadPaymentData();
+    paymentData = savedPayment !== null ? savedPayment : JSON.parse(JSON.stringify(SEED_PAYMENT));
+    if (savedPayment === null) savePaymentData(paymentData);
+
+    setupAutocomplete('c2_name',           'ac_drop_c2');
+    setupAutocomplete('g11_pname',         'ac_drop_g11');
+    setupAutocomplete('ledger_party_input','ac_drop_ledger');
+
+    masterCurrentPage = 1;
+    paymentCurrentPage = 1;
+    applyMasterFilter();
+    applyPaymentFilter();
+};
+
+// ── TAB ROUTER ────────────────────────────────────────────────
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+
+function flashSaved() {
+    const el = document.getElementById('saveIndicator');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ── LIVE INWARD CALC ──────────────────────────────────────────
+function liveInwardCalc() {
+    const w=parseFloat(document.getElementById('c3_weight').value)||0;
+    const pt=parseFloat(document.getElementById('c4_ptouch').value)||0;
+    const ot=parseFloat(document.getElementById('c5_otouch').value)||0;
+    let lr=parseFloat(document.getElementById('c6_lrate').value);
+    if(isNaN(lr)||lr<=0) lr=3;
+    const pf=(w*pt)/100, of2=(w*ot)/100, lc=of2*(lr/1000), nf=of2-lc;
+    document.getElementById('lbl_pfine').innerText=pf.toFixed(3);
+    document.getElementById('lbl_ofine').innerText=of2.toFixed(3);
+    document.getElementById('lbl_lcharge').innerText=lc.toFixed(3);
+    document.getElementById('lbl_netfine').innerText=nf.toFixed(3);
+}
+
+function livePaymentCalc() {
+    const d=parseFloat(document.getElementById('g12_tdena').value)||0;
+    const g=parseFloat(document.getElementById('g13_fgiven').value)||0;
+    document.getElementById('lbl_remain_preview').innerText=(d-g).toFixed(3);
+}
+
+// ── SAVE INWARD ENTRY ─────────────────────────────────────────
+function savePartyInwardEntry() {
+    const date=document.getElementById('c1_date').value;
+    const name=document.getElementById('c2_name').value.trim().toUpperCase();
+    const w=parseFloat(document.getElementById('c3_weight').value)||0;
+    const pt=parseFloat(document.getElementById('c4_ptouch').value)||0;
+    const ot=parseFloat(document.getElementById('c5_otouch').value)||0;
+    let lr=parseFloat(document.getElementById('c6_lrate').value);
+    if(isNaN(lr)||lr<=0) lr=3;
+    const achukate=parseFloat(document.getElementById('c7_achukate').value)||0;
+    if(!name||w<=0){alert("Data Missing: Party Name aur Weight zaroor bharein!");return;}
+    const pf=(w*pt)/100,of2=(w*ot)/100,lc=of2*(lr/1000),nf=of2-lc;
+    const newRow = {
+        date: isoToDisplay(date), name, weight: w.toFixed(3),
+        ptouch: pt.toFixed(2), pfine: pf.toFixed(3),
+        otouch: ot.toFixed(2), ofine: of2.toFixed(3),
+        labour: lc.toFixed(3), netfine: nf.toFixed(3),
+        achukate: achukate>0 ? achukate.toFixed(3) : '-',
+        afineout: '-', netlossgain: '-', status: '-'
+    };
+    masterData.unshift(newRow);
+    saveMasterData(masterData);
+    document.getElementById('c2_name').value="";
+    document.getElementById('c3_weight').value="";
+    document.getElementById('c4_ptouch').value="";
+    document.getElementById('c5_otouch').value="";
+    document.getElementById('c7_achukate').value="";
+    liveInwardCalc();
+    masterCurrentPage=1;
+    applyMasterFilter();
+    showToast("✅ Inward Entry save ho gayi! [Anant]");
+}
+
+// ── SAVE PAYMENT ENTRY ────────────────────────────────────────
+function savePaymentEntry() {
+    const date=document.getElementById('g10_date').value;
+    const name=document.getElementById('g11_pname').value.trim().toUpperCase();
+    const tDena=document.getElementById('g12_tdena').value;
+    const fGiven=document.getElementById('g13_fgiven').value;
+    const remarks=document.getElementById('g14_remarks').value;
+    if(!date||!name||!tDena||!fGiven){alert("Data Missing!");return;}
+    const dn=parseFloat(tDena)||0,gn=parseFloat(fGiven)||0,rm=dn-gn;
+    paymentData.unshift({
+        date: isoToDisplay(date), name,
+        tdena: dn.toFixed(3), fgiven: gn.toFixed(3),
+        remain: rm.toFixed(3), remarks
+    });
+    savePaymentData(paymentData);
+    document.getElementById('g12_tdena').value="";
+    document.getElementById('g13_fgiven').value="";
+    document.getElementById('g14_remarks').value="";
+    document.getElementById('lbl_remain_preview').innerText="0.000";
+    paymentCurrentPage=1;
+    applyPaymentFilter();
+    showToast("✅ Payment record save ho gaya! [Anant]");
+}
+
+// ── BATCH LOSS ────────────────────────────────────────────────
+function calculateBatchLoss() {
+    const tDate=document.getElementById('g1_date').value;
+    const afo=parseFloat(document.getElementById('g2_fineout').value)||0;
+    if(!tDate){alert("Date Error!");return;}
+    if(afo<=0){alert("Data Missing: Actual Fine Out dalein!");return;}
+    const tDateD=isoToDisplay(tDate);
+    let total=0,found=false;
+    masterData.forEach(r => {
+        if(r.date===tDateD){total+=parseFloat(r.pfine)||0;found=true;}
+    });
+    if(!found){alert("No Data: Is date ki entry nahi mili!");return;}
+    const nlg=afo-total;
+    const rb=document.getElementById('batch_result_box');
+    rb.style.display="block";
+    rb.className="output-box "+(nlg<0?"loss":"gain");
+    document.getElementById('batch_status_title').innerText=nlg<0?"💥 BATCH RESULT: LOSS (Ghaat)":"✨ BATCH RESULT: GAIN (Fayda)";
+    document.getElementById('out_total_pfine').innerText=total.toFixed(3)+" g";
+    document.getElementById('out_net_lossgain').innerText=nlg.toFixed(3)+" g";
+    document.getElementById('out_net_lossgain').style.color=nlg<0?"#ef4444":"#22c55e";
+    // Update masterData rows for that date
+    masterData.forEach(r => {
+        if(r.date===tDateD){
+            r.afineout=afo.toFixed(3);
+            r.netlossgain=nlg.toFixed(3);
+            r.status=nlg<0?"LOSS (Ghaat)":"GAIN (Fayda)";
+        }
+    });
+    saveMasterData(masterData);
+    applyMasterFilter();
+    showToast("✅ Batch Loss Calculation Complete & Saved!");
+}
+
+// ── EDIT MASTER ───────────────────────────────────────────────
+let _editMasterIdx = -1;
+function editMasterRow(idx) {
+    _editMasterIdx = idx;
+    const r = masterData[idx];
+    document.getElementById('edit_date').value = r.date;
+    document.getElementById('edit_name').value = r.name;
+    document.getElementById('edit_weight').value = parseFloat(r.weight)||'';
+    document.getElementById('edit_ptouch').value = parseFloat(r.ptouch)||'';
+    document.getElementById('edit_otouch').value = parseFloat(r.otouch)||'';
+    document.getElementById('edit_lrate').value = 3;
+    document.getElementById('edit_achukate').value = (r.achukate==='-')?'':parseFloat(r.achukate)||'';
+    document.getElementById('edit_afineout').value = (r.afineout==='-')?'':parseFloat(r.afineout)||'';
+    editLiveCalc();
+    document.getElementById('editModal').classList.add('active');
+}
+function editLiveCalc() {
+    const w=parseFloat(document.getElementById('edit_weight').value)||0;
+    const pt=parseFloat(document.getElementById('edit_ptouch').value)||0;
+    const ot=parseFloat(document.getElementById('edit_otouch').value)||0;
+    let lr=parseFloat(document.getElementById('edit_lrate').value); if(isNaN(lr)||lr<=0)lr=3;
+    const pf=(w*pt)/100,of2=(w*ot)/100,lc=of2*(lr/1000),nf=of2-lc;
+    document.getElementById('edit_lbl_pfine').innerText=pf.toFixed(3);
+    document.getElementById('edit_lbl_ofine').innerText=of2.toFixed(3);
+    document.getElementById('edit_lbl_lcharge').innerText=lc.toFixed(3);
+    document.getElementById('edit_lbl_netfine').innerText=nf.toFixed(3);
+}
+function saveEditedRow() {
+    if(_editMasterIdx < 0) return;
+    const w=parseFloat(document.getElementById('edit_weight').value)||0;
+    const pt=parseFloat(document.getElementById('edit_ptouch').value)||0;
+    const ot=parseFloat(document.getElementById('edit_otouch').value)||0;
+    let lr=parseFloat(document.getElementById('edit_lrate').value); if(isNaN(lr)||lr<=0)lr=3;
+    const ac=parseFloat(document.getElementById('edit_achukate').value)||0;
+    const af=document.getElementById('edit_afineout').value;
+    const pf=(w*pt)/100,of2=(w*ot)/100,lc=of2*(lr/1000),nf=of2-lc;
+    const dateVal=document.getElementById('edit_date').value.trim();
+    const dv=/^\d{2}-\d{2}-\d{4}$/.test(dateVal)?dateVal:isoToDisplay(dateVal);
+    const afv = af ? parseFloat(af) : null;
+    const nlg = afv !== null ? (afv - pf) : null;
+    masterData[_editMasterIdx] = {
+        date: dv,
+        name: document.getElementById('edit_name').value.trim().toUpperCase(),
+        weight: w.toFixed(3), ptouch: pt.toFixed(2), pfine: pf.toFixed(3),
+        otouch: ot.toFixed(2), ofine: of2.toFixed(3), labour: lc.toFixed(3), netfine: nf.toFixed(3),
+        achukate: ac>0 ? ac.toFixed(3) : '-',
+        afineout: afv !== null ? afv.toFixed(3) : '-',
+        netlossgain: nlg !== null ? nlg.toFixed(3) : '-',
+        status: nlg !== null ? (nlg<0?"LOSS (Ghaat)":"GAIN (Fayda)") : '-'
+    };
+    saveMasterData(masterData);
+    closeEditModal();
+    applyMasterFilter();
+    showToast("✅ Row updated successfully!");
+}
+function closeEditModal() { document.getElementById('editModal').classList.remove('active'); _editMasterIdx=-1; }
+function deleteMasterRow(idx) {
+    const r = masterData[idx];
+    if(confirm(`Delete entry for "${r.name}" on ${r.date}?`)){
+        masterData.splice(idx,1);
+        saveMasterData(masterData);
+        applyMasterFilter();
+        showToast("🗑️ Row deleted.");
+    }
+}
+function confirmClearMaster() {
+    if(confirm("⚠️ Saari Master entries delete ho jaengi! Confirm?")) {
+        masterData = [];
+        saveMasterData(masterData);
+        applyMasterFilter();
+        showToast("🗑️ Master data cleared.");
+    }
+}
+
+// ── PAYMENT EDIT/DELETE ───────────────────────────────────────
+let _editPaymentIdx = -1;
+function editPaymentRow(idx) {
+    _editPaymentIdx = idx;
+    const r = paymentData[idx];
+    document.getElementById('pedit_date').value = r.date;
+    document.getElementById('pedit_name').value = r.name;
+    document.getElementById('pedit_tdena').value = parseFloat(r.tdena)||'';
+    document.getElementById('pedit_fgiven').value = parseFloat(r.fgiven)||'';
+    document.getElementById('pedit_remarks').value = r.remarks||'';
+    peditLiveCalc();
+    document.getElementById('paymentEditModal').classList.add('active');
+}
+function peditLiveCalc() {
+    const d=parseFloat(document.getElementById('pedit_tdena').value)||0;
+    const g=parseFloat(document.getElementById('pedit_fgiven').value)||0;
+    document.getElementById('pedit_remain_preview').innerText=(d-g).toFixed(3);
+}
+function saveEditedPaymentRow() {
+    if(_editPaymentIdx < 0) return;
+    const dateVal=document.getElementById('pedit_date').value.trim();
+    const dv=/^\d{2}-\d{2}-\d{4}$/.test(dateVal)?dateVal:isoToDisplay(dateVal);
+    const dn=parseFloat(document.getElementById('pedit_tdena').value)||0;
+    const gn=parseFloat(document.getElementById('pedit_fgiven').value)||0;
+    paymentData[_editPaymentIdx] = {
+        date: dv,
+        name: document.getElementById('pedit_name').value.trim().toUpperCase(),
+        tdena: dn.toFixed(3), fgiven: gn.toFixed(3),
+        remain: (dn-gn).toFixed(3),
+        remarks: document.getElementById('pedit_remarks').value
+    };
+    savePaymentData(paymentData);
+    closePaymentEditModal();
+    applyPaymentFilter();
+    showToast("✅ Payment row updated!");
+}
+function closePaymentEditModal() { document.getElementById('paymentEditModal').classList.remove('active'); _editPaymentIdx=-1; }
+function deletePaymentRow(idx) {
+    const r = paymentData[idx];
+    if(confirm(`Delete payment for "${r.name}" on ${r.date}?`)){
+        paymentData.splice(idx,1);
+        savePaymentData(paymentData);
+        applyPaymentFilter();
+        showToast("🗑️ Payment row deleted.");
+    }
+}
+function confirmClearPayment() {
+    if(confirm("⚠️ Saare Payment records delete ho jaenge! Confirm?")) {
+        paymentData = [];
+        savePaymentData(paymentData);
+        applyPaymentFilter();
+        showToast("🗑️ Payment data cleared.");
+    }
+}
+
+// ── PAGINATION & FILTER — MASTER ──────────────────────────────
+let masterCurrentPage = 1;
+const ROWS_PER_PAGE = 10;
+
+function applyMasterFilter() {
+    const s = (document.getElementById('master_search')?document.getElementById('master_search').value:'').toLowerCase();
+    const tbody = document.getElementById('master_tbody');
+    if(!tbody) return;
+
+    // Filter masterData by search string
+    const filtered = masterData
+        .map((r,i) => ({r,i}))
+        .filter(({r}) => !s ||
+            Object.values(r).some(v => String(v).toLowerCase().includes(s)));
+
+    const tp = Math.max(1, Math.ceil(filtered.length / ROWS_PER_PAGE));
+    if(masterCurrentPage > tp) masterCurrentPage = tp;
+
+    const st = (masterCurrentPage-1)*ROWS_PER_PAGE;
+    const page = filtered.slice(st, st+ROWS_PER_PAGE);
+
+    tbody.innerHTML = page.map(({r,i}) => renderMasterRow(r,i)).join('');
+
+    const ci = document.getElementById('master_count_info');
+    if(ci) ci.innerText = `Total: ${masterData.length} records`;
+
+    renderPaginationControls('master_pagination', filtered.length, tp, masterCurrentPage,
+        (p)=>{masterCurrentPage=p; applyMasterFilter();});
+}
+
+// ── PAGINATION & FILTER — PAYMENT ─────────────────────────────
+let paymentCurrentPage = 1;
+
+function applyPaymentFilter() {
+    const s = (document.getElementById('payment_search')?document.getElementById('payment_search').value:'').toLowerCase();
+    const tbody = document.getElementById('payment_tbody');
+    if(!tbody) return;
+
+    const filtered = paymentData
+        .map((r,i) => ({r,i}))
+        .filter(({r}) => !s ||
+            Object.values(r).some(v => String(v).toLowerCase().includes(s)));
+
+    const tp = Math.max(1, Math.ceil(filtered.length / ROWS_PER_PAGE));
+    if(paymentCurrentPage > tp) paymentCurrentPage = tp;
+
+    const st = (paymentCurrentPage-1)*ROWS_PER_PAGE;
+    const page = filtered.slice(st, st+ROWS_PER_PAGE);
+
+    tbody.innerHTML = page.map(({r,i}) => renderPaymentRow(r,i)).join('');
+
+    const ci = document.getElementById('payment_count_info');
+    if(ci) ci.innerText = `Total: ${paymentData.length} records`;
+
+    renderPaginationControls('payment_pagination', filtered.length, tp, paymentCurrentPage,
+        (p)=>{paymentCurrentPage=p; applyPaymentFilter();});
+}
+
+function renderPaginationControls(cid, total, tp, cp, onPg) {
+    const c = document.getElementById(cid); if(!c) return;
+    c.innerHTML='';
+    const bs=(a)=>`padding:5px 11px;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;font-size:13px;background:${a?'#2a5298':'white'};color:${a?'white':'#334155'};font-weight:${a?'bold':'normal'};`;
+    const ds=`padding:5px 11px;border:1px solid #e2e8f0;border-radius:4px;cursor:not-allowed;font-size:13px;background:#f1f5f9;color:#94a3b8;`;
+    const info=document.createElement('span');
+    info.style.cssText='font-size:13px;color:#64748b;margin-right:4px;white-space:nowrap;';
+    info.innerText=`Showing ${Math.min(total,(cp-1)*ROWS_PER_PAGE+1)}–${Math.min(total,cp*ROWS_PER_PAGE)} of ${total}`;
+    c.appendChild(info);
+    const prev=document.createElement('button'); prev.innerText='← Prev';
+    prev.style.cssText=cp<=1?ds:bs(false); prev.disabled=cp<=1;
+    prev.onclick=()=>onPg(cp-1); c.appendChild(prev);
+    const sp=Math.max(1,cp-2),ep=Math.min(tp,sp+4);
+    for(let p=sp;p<=ep;p++){
+        const btn=document.createElement('button'); btn.innerText=p;
+        btn.style.cssText=bs(p===cp); const pg=p;
+        btn.onclick=()=>onPg(pg); c.appendChild(btn);
+    }
+    const next=document.createElement('button'); next.innerText='Next →';
+    next.style.cssText=cp>=tp?ds:bs(false); next.disabled=cp>=tp;
+    next.onclick=()=>onPg(cp+1); c.appendChild(next);
+}
+
+// ── GENERATE LEDGER ───────────────────────────────────────────
+function generatePartyLedger() {
+    const pName=document.getElementById('ledger_party_input').value.trim();
+    const fromStr=document.getElementById('ledger_from_date').value;
+    const toStr=document.getElementById('ledger_to_date').value;
+    if(!pName){alert("Party Name Missing!");return;}
+    if(!fromStr||!toStr){alert("Date Error: From/To Date dalein!");return;}
+    const from=new Date(fromStr+'T00:00:00'), to=new Date(toStr+'T23:59:59');
+    const tbody=document.getElementById('ledger_tbody');
+    tbody.innerHTML="";
+    let tw=0,tpf=0,tof=0,tlb=0,tnf=0,cnt=0;
+    let p1h=tbody.insertRow();
+    p1h.innerHTML=`<td colspan='8' style='background:#f0fdfa;color:#0f766e;font-weight:bold;'>--- INWARD ENTRIES (PART 1) ---</td>`;
+    masterData.forEach(r => {
+        const rISO=displayToISO(r.date);
+        const rDate=new Date(rISO+'T00:00:00');
+        if(r.name.toLowerCase()===pName.toLowerCase()&&rDate>=from&&rDate<=to){
+            const w=parseFloat(r.weight)||0,pt=parseFloat(r.ptouch)||0;
+            const pf=parseFloat(r.pfine)||0,ot=parseFloat(r.otouch)||0;
+            const of2=parseFloat(r.ofine)||0,lc=parseFloat(r.labour)||0;
+            const nf=parseFloat(r.netfine)||0;
+            tw+=w;tpf+=pf;tof+=of2;tlb+=lc;tnf+=nf;cnt++;
+            const nr=tbody.insertRow();
+            nr.innerHTML=`<td>${r.date}</td><td>${w.toFixed(3)} g</td><td>${pt.toFixed(2)}</td><td>${pf.toFixed(3)}</td><td>${ot.toFixed(2)}</td><td>${of2.toFixed(3)}</td><td>${lc.toFixed(3)}</td><td class='bold'>${nf.toFixed(3)}</td>`;
+        }
+    });
+    let p2h=tbody.insertRow();
+    p2h.innerHTML=`<td colspan='8' style='background:#fff7ed;color:#c2410c;font-weight:bold;padding-top:15px;'>--- CHUKATE / PAYMENT HISTORY (PART 2) ---</td>`;
+    let p2s=tbody.insertRow(); p2s.style.background="#fafafa"; p2s.style.fontWeight="bold";
+    p2s.innerHTML=`<td>DATE</td><td colspan="2">NARRATION</td><td>TOTAL DENA</td><td>FINE GIVEN</td><td colspan="2">REMAIN</td><td>REMARKS</td>`;
+    let tpaid=0, tRemain=0;
+    paymentData.forEach(r => {
+        const rISO=displayToISO(r.date);
+        const rDate=new Date(rISO+'T00:00:00');
+        if(r.name.toLowerCase()===pName.toLowerCase()&&rDate>=from&&rDate<=to){
+            const td2=parseFloat(r.tdena)||0,fg=parseFloat(r.fgiven)||0;
+            const rm=td2-fg;
+            tpaid+=fg;
+            tRemain+=rm;
+            const cs=rm<0?"color:#16a34a;":(rm>0?"color:#dc2626;":"");
+            const nr=tbody.insertRow();
+            nr.innerHTML=`<td>${r.date}</td><td colspan="2" style="font-style:italic;color:#475569;">Chukate / Diya</td><td>${td2.toFixed(3)}</td><td class='bold'>${fg.toFixed(3)}</td><td colspan="2" class='bold' style='${cs}'>${rm.toFixed(3)}</td><td style="color:#64748b;font-size:12px;">${r.remarks||''}</td>`;
+        }
+    });
+    // ── TOTAL REMAIN ROW ─────────────────────────────────────────
+    const trCs = tRemain < 0 ? "color:#16a34a;" : (tRemain > 0 ? "color:#dc2626;" : "color:#334155;");
+    const trLabel = tRemain < 0 ? "✅ Jama (Hamara)" : (tRemain > 0 ? "🚨 Baki (Party)" : "✅ NET CLEAR");
+    const totalRemainRow = tbody.insertRow();
+    totalRemainRow.style.cssText = "border-top:2px solid #334155; background:#f8fafc;";
+    totalRemainRow.innerHTML = `<td colspan="2" style="font-weight:bold;color:#1e293b;padding:10px 15px;">📊 TOTAL REMAIN</td><td colspan="2"></td><td style="font-weight:bold;color:#475569;padding:10px 15px;">Net Balance:</td><td colspan="2" style="font-weight:bold;font-size:15px;padding:10px 15px;${trCs}">${tRemain.toFixed(3)}</td><td style="font-weight:bold;padding:10px 15px;${trCs}">${trLabel}</td>`;
+    if(cnt>0||tpaid>0){
+        document.getElementById('kpi_tweight').innerText=tw.toFixed(3)+" g";
+        document.getElementById('kpi_pfine').innerText=tpf.toFixed(3)+" g";
+        document.getElementById('kpi_tlabour').innerText=tlb.toFixed(3)+" g";
+        document.getElementById('kpi_tnetfine').innerText=tnf.toFixed(3)+" g";
+        document.getElementById('kpi_calchukate').innerText=((tpf/98)*100).toFixed(3)+" g";
+        window._lastTotalPartyFine=tpf;
+        window._lastTotalPaidFine=tpaid;
+        recalcBadalo();
+        document.getElementById('ledger_summary_box').style.display="block";
+        const eb=document.getElementById('btn_export_ledger'); if(eb)eb.style.display='inline-block';
+        showToast("✅ Ledger generated successfully!");
+    } else {
+        tbody.innerHTML=`<tr><td colspan='8' style='text-align:center;color:#ef4444;padding:30px;'>Is Date Range ya Party ka koi record nahi mila!</td></tr>`;
+        document.getElementById('ledger_summary_box').style.display="none";
+        showToast("⚠️ No records found.");
+    }
+}
+
+function recalcBadalo() {
+    const tpf=window._lastTotalPartyFine||0,tp=window._lastTotalPaidFine||0;
+    let br=parseFloat(document.getElementById('badalo_rate_input').value);
+    if(isNaN(br)||br<0)br=15;
+    const bv=(tpf*br)/1000,ctd=tpf+bv,cr=ctd-tp;
+    document.getElementById('lbl_box_badalo').innerText=bv.toFixed(3);
+    document.getElementById('lbl_box_fine').innerText=tpf.toFixed(3);
+    document.getElementById('lbl_box_totaldena').innerText=ctd.toFixed(3);
+    document.getElementById('lbl_box_totaldiya').innerText=tp.toFixed(3);
+    document.getElementById('lbl_box_remain_val').innerText=cr.toFixed(3);
+    const badge=document.getElementById('lbl_box_status_badge'),remEl=document.getElementById('lbl_box_remain_val');
+    if(cr>0.001){badge.innerText="🚨 PARTY BAKI";badge.className="summary-row bold text-red bg-yellow-light";remEl.style.color="#dc2626";}
+    else if(cr<-0.001){badge.innerText="🍏 HAMARA JAMA";badge.className="summary-row bold text-green bg-blue-light";remEl.style.color="#16a34a";}
+    else{badge.innerText="✅ NET CLEAR";badge.className="summary-row bold text-green";remEl.style.color="#334155";}
+}
+
+// ── EXPORT ────────────────────────────────────────────────────
+function exportTableExcel(tableId, filename) {
+    const table=document.getElementById(tableId); if(!table){alert("Table not found!");return;}
+    const clone=table.cloneNode(true);
+    clone.querySelectorAll('tr').forEach(row=>{
+        const lc=row.lastElementChild;
+        if(lc&&(lc.querySelector('button')||lc.textContent.trim()==='Actions'))lc.remove();
+    });
+    const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"></head><body>${clone.outerHTML}</body></html>`;
+    const blob=new Blob(['\uFEFF'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    const today=new Date();
+    const ds=`${String(today.getDate()).padStart(2,'0')}-${String(today.getMonth()+1).padStart(2,'0')}-${today.getFullYear()}`;
+    a.href=url; a.download=`${filename}_${ds}.xls`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`✅ ${filename} exported to Excel!`);
+}
+</script>
+</body>
+</html>
